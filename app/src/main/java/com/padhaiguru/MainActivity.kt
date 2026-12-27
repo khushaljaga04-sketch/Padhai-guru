@@ -43,15 +43,15 @@ class MainActivity : ComponentActivity() {
 
 suspend fun askGemini(key: String, prompt: String): String = withContext(Dispatchers.IO) {
     try {
-        val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=$key")
+        val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent")
         val c = url.openConnection() as HttpURLConnection
         c.requestMethod = "POST"
-        c.setRequestProperty("Content-Type", "application/json")
+        c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("x-goog-api-key", key.trim())
         c.doOutput = true
         val body = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
         c.outputStream.write(body.toString().toByteArray())
         val txt = (if (c.responseCode == 200) c.inputStream else c.errorStream).bufferedReader().readText()
-        if (c.responseCode != 200) return@withContext "गड़बड़ हुई। कुंजी या इंटरनेट देखो।"
+        if (c.responseCode != 200) return@withContext "एरर " + c.responseCode + ": " + txt.take(300)
         JSONObject(txt).getJSONArray("candidates").getJSONObject(0)
             .getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text")
     } catch (e: Exception) { "इंटरनेट नहीं है या कुछ गड़बड़ हुई।" }
