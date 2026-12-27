@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
 
 suspend fun askGemini(key: String, prompt: String): String = withContext(Dispatchers.IO) {
     try {
-        val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flashlite:generateContent")
+        val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent")
         val c = url.openConnection() as HttpURLConnection
         c.requestMethod = "POST"
         c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("x-goog-api-key", key.trim())
