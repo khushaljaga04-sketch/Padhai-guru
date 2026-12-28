@@ -5,6 +5,8 @@
     <queries><intent><action android:name="android.speech.action.RECOGNIZE_SPEECH" /></intent></queries>
    <application
         android:label="पढ़ाई गुरु"
+       android:icon="@drawable/ic_book"
+       android:roundIcon="@drawable/ic_book"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
