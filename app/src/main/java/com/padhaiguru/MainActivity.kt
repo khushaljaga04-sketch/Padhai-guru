@@ -55,6 +55,7 @@ suspend fun askGemini(key: String, history: List<Pair<String, String>>): String 
         c.requestMethod = "POST"
         c.setRequestProperty("Content-Type", "application/json")
         c.setRequestProperty("x-goog-api-key", key.trim())
+        c.connectTimeout = 15000; c.readTimeout = 60000
         c.doOutput = true
         val arr = JSONArray()
         for ((role, text) in history) {
@@ -102,7 +103,8 @@ fun Screen(prefs: android.content.SharedPreferences, speak: (String) -> Unit, st
             try {
                 val img = InputImage.fromFilePath(ctx, uri)
                 val rec = com.google.mlkit.vision.text.TextRecognition.getClient(DevanagariTextRecognizerOptions.Builder().build())
-                page = rec.process(img).await().text
+                page = withTimeout(30000) { rec.process(img).await().text }
+                if (page.isBlank()) { shown = "फ़ोटो में लिखावट नहीं मिली। साफ़ और पास से फ़ोटो लो।"; busy = false; return@launch }
                 chat.clear(); testing = false
                 chat.add("user" to (TEACHER + "\n\nये पाठ है:\n" + page + "\n\nपहले छोटा सारांश दो, फिर एक एक लाइन कहानी की तरह समझाओ।"))
                 val reply = askGemini(key, chat.toList())
@@ -130,7 +132,7 @@ fun Screen(prefs: android.content.SharedPreferences, speak: (String) -> Unit, st
         OutlinedTextField(key, { key = it; prefs.edit().putString("key", it).apply() }, label = { Text("जेमिनी की कुंजी") }, modifier = Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button({
-                val f = File(ctx.cacheDir, "page.jpg")
+                val f = File(ctx.cacheDir, "page.jpg"); f.createNewFile()
                 val u = FileProvider.getUriForFile(ctx, ctx.packageName + ".fp", f)
                 camUri = u; cam.launch(u)
             }) { Text("कैमरा") }
@@ -144,7 +146,7 @@ fun Screen(prefs: android.content.SharedPreferences, speak: (String) -> Unit, st
                 OutlinedButton({ stop() }) { Text("रुको") }
             }
         }
-        if (chat.isNotEmpty()) {
+        run {
             Button({
                 val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
